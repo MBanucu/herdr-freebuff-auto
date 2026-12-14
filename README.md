@@ -8,9 +8,35 @@ live agent state for panes it opens, but a `freebuff` you start yourself in a
 normal shell has no watcher attached. Herdr 0.9.5 cannot detect Freebuff from
 the foreground command because `freebuff` is not in its built-in agent list.
 
-This companion hook fixes that for manual launches. It wraps the `freebuff`
-shell command: when running inside Herdr, it starts the plugin's
+This companion hook adds live status for manual launches. It wraps the
+`freebuff` shell command: when running inside Herdr, it starts the plugin's
 `status-watcher.js` alongside Freebuff and then `exec`s the real CLI.
+
+## Status visibility vs. promptability
+
+With stock Herdr 0.9.5, this hook provides **status visibility only**: the pane
+shows the `freebuff` label and live state, but Herdr's closed list of built-in
+agent kinds does not include Freebuff. As a result, `herdr agent prompt`,
+`herdr agent send-keys`, `herdr agent start --kind`, and `herdr agent explain`
+reject the pane (the same limits the [herdr-freebuff
+plugin](https://github.com/jond34/herdr-freebuff#limits) documents).
+
+To make reported Freebuff panes promptable, use a Herdr build that adds
+Freebuff to its built-in agent list. Until that reaches upstream Herdr, build
+the fork [MBanucu/herdr](https://github.com/MBanucu/herdr), branch
+`feat/freebuff-prompt` (it adds `Agent::Freebuff` label/lookup recognition and
+Linux Node-wrapper detection for `node .../freebuff`):
+
+```bash
+git clone https://github.com/MBanucu/herdr
+cd herdr
+git checkout feat/freebuff-prompt
+cargo build --release
+```
+
+Run that build instead of the 0.9.5 release. No hook or plugin change is needed:
+the watcher's existing `--source freebuff --agent freebuff` report becomes a
+valid agent target on the fork.
 
 ## Requirements
 
