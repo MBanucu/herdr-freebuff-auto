@@ -1,18 +1,35 @@
 # herdr-freebuff-auto
 
-Run Freebuff manually inside a [Herdr](https://herdr.dev) pane and have Herdr
-see it as a Freebuff agent with live `idle` / `working` / `blocked` status.
+Legacy companion hook for showing Freebuff live status in stock Herdr 0.9.5.
 
-The [herdr-freebuff](https://github.com/jond34/herdr-freebuff) plugin reports
-live agent state for panes it opens, but a `freebuff` you start yourself in a
-normal shell has no watcher attached. Herdr 0.9.5 cannot detect Freebuff from
+> **Native Freebuff support is available in the Herdr fork.**
+> [MBanucu/herdr](https://github.com/MBanucu/herdr) `master` (PR
+> [#14](https://github.com/MBanucu/herdr/pull/14), manifest `2026.12.15.2`)
+> detects Freebuff natively and includes built-in `idle` / `working` /
+> `blocked` screen-state rules. It supports `herdr agent prompt` (including
+> `--wait --until idle`), `herdr agent send-keys`, and `herdr agent explain`
+> with **no plugin and no shell hook**.
+>
+> Build `MBanucu/herdr@master` or use the fork package to get native support.
+> This repository's hook and the
+> [jond34/herdr-freebuff](https://github.com/jond34/herdr-freebuff) plugin are
+> **not needed** with the fork. The NixOS configuration that previously used
+> this hook has removed both.
+>
+> This repo remains an optional legacy fallback for **status visibility only**
+> on stock Herdr 0.9.5.
+
+On stock Herdr 0.9.5, the
+[herdr-freebuff](https://github.com/jond34/herdr-freebuff) plugin reports live
+agent state for panes it opens, but a `freebuff` you start yourself in a normal
+shell has no watcher attached. Stock Herdr 0.9.5 cannot detect Freebuff from
 the foreground command because `freebuff` is not in its built-in agent list.
 
 This companion hook adds live status for manual launches. It wraps the
 `freebuff` shell command: when running inside Herdr, it starts the plugin's
 `status-watcher.js` alongside Freebuff and then `exec`s the real CLI.
 
-## Status visibility vs. promptability
+## Stock 0.9.5: status visibility vs. promptability
 
 With stock Herdr 0.9.5, this hook provides **status visibility only**: the pane
 shows the `freebuff` label and live state, but Herdr's closed list of built-in
@@ -21,27 +38,33 @@ agent kinds does not include Freebuff. As a result, `herdr agent prompt`,
 reject the pane (the same limits the [herdr-freebuff
 plugin](https://github.com/jond34/herdr-freebuff#limits) documents).
 
-To make reported Freebuff panes promptable, use a Herdr build that adds
-Freebuff to its built-in agent list. Until that reaches upstream Herdr, build
-the fork [MBanucu/herdr](https://github.com/MBanucu/herdr), branch
-`feat/freebuff-prompt` (it adds `Agent::Freebuff` label/lookup recognition and
-Linux Node-wrapper detection for `node .../freebuff`):
+For native detection, state, and promptability, use the fork
+[MBanucu/herdr](https://github.com/MBanucu/herdr) `master` (manifest
+`2026.12.15.2`):
 
 ```bash
 git clone https://github.com/MBanucu/herdr
 cd herdr
-git checkout feat/freebuff-prompt
 cargo build --release
 ```
 
-Run that build instead of the 0.9.5 release. No hook or plugin change is needed:
-the watcher's existing `--source freebuff --agent freebuff` report becomes a
-valid agent target on the fork.
+The fork adds built-in `Agent::Freebuff` recognition, Linux Node-wrapper
+detection for `node .../freebuff`, and screen-state rules for startup/working,
+idle, and ask-user blocked dialogs. No plugin or hook is needed with the fork.
 
 ## Requirements
 
+### Native fork (recommended)
+
+- [MBanucu/herdr](https://github.com/MBanucu/herdr) `master` (manifest
+  `2026.12.15.2` or newer)
+- Freebuff CLI on `PATH`
+- No plugin, no hook, and no Node watcher
+
+### Legacy hook (stock Herdr 0.9.5, status visibility only)
+
 - Bash (interactive shell)
-- [Herdr](https://github.com/herdrdev/herdr) 0.9.5+ with the
+- [Herdr](https://github.com/herdrdev/herdr) 0.9.5 with the
   [jond34/herdr-freebuff](https://github.com/jond34/herdr-freebuff) plugin
   installed (the hook uses the plugin's status watcher)
 - Node.js on `PATH` (the watcher runs on Node)
@@ -66,6 +89,9 @@ Outside Herdr, or if Node or the plugin watcher cannot be found, it transparentl
 falls back to running `freebuff` normally.
 
 ## Install
+
+Only needed for the legacy stock 0.9.5 fallback; skip this if you use the
+native fork.
 
 ### Bash installer
 
@@ -129,7 +155,7 @@ Add this line to `~/.bashrc` (or source the file from your shell config):
 source /path/to/herdr-freebuff-auto/freebuff-herdr.bash
 ```
 
-## After installing
+## After installing the legacy hook
 
 Open a new shell/pane, or run `source ~/.bashrc` in an existing shell. Any
 Freebuff process that was already running before installing the hook must be
@@ -143,6 +169,10 @@ freebuff
 
 It should now appear under `herdr agent list` with live status, just like a
 Freebuff pane opened through the plugin.
+
+If you switch to the native fork, remove this hook (`./install.sh --uninstall`
+or remove the Home Manager module) and uninstall the herdr-freebuff plugin.
+Restart the Herdr server so the new binary takes effect.
 
 ## Development
 
@@ -158,6 +188,13 @@ resume detection, fallbacks, and the installer/uninstaller.
 
 ## Notes and limitations
 
+- Native support lives in the [MBanucu/herdr](https://github.com/MBanucu/herdr)
+  fork (`master`, manifest `2026.12.15.2`): native detection and
+  idle/working/blocked (ask-user) states work without any plugin or hook.
+  Permission, plan-approval, trust/onboarding, and error dialogs are not yet
+  classified in the bundled manifest.
+- Stock Herdr 0.9.5 with this hook is status-visibility only; it does not make
+  panes promptable.
 - The hook is a Bash function, so it applies to interactive Bash shells where
   `~/.bashrc` (or the sourced hook) is loaded.
 - It depends on the jond34/herdr-freebuff plugin layout for
